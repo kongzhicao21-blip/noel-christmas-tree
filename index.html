@@ -1259,6 +1259,7 @@ body.ui-hidden #ui-layer * {
 
 <!-- Hidden File Input -->
 <input id="photo-input" type="file" accept="image/*" multiple hidden />
+<audio id="bgm-audio" src="./bgm.mp3" loop preload="auto" playsinline></audio>
 
 <!-- Customize & Share Drawer -->
 <div id="drawer-backdrop"></div>
@@ -1694,6 +1695,12 @@ class CrystalAudioEngine {
     this.unlocked = false;
     this.timerId = null;
     this.stepIdx = 0;
+    this.bgmEl = $('bgm-audio');
+    this.mp3Ready = !!this.bgmEl;
+    if (this.bgmEl) {
+      this.bgmEl.volume = 0.78;
+      this.bgmEl.addEventListener('error', () => { this.mp3Ready = false; });
+    }
 
     // 《认真的雪》— 薛之谦 副歌八音盒编曲 (C大调抒情版: 雪下得那么深 下得那么认真...)
     // Format: [melodyMidi | null, bassMidi | null, beats]
@@ -1849,10 +1856,32 @@ class CrystalAudioEngine {
     this.timerId = setTimeout(() => this.scheduleNext(), beats * beatSec * 1000);
   }
 
-  startOnFirstInteraction() {
-    if (this.unlocked) return;
-    this.unlocked = true;
-    if (this.muted) return;
+  startMp3OrFallback() {
+    if (this.bgmEl && this.mp3Ready) {
+      this.bgmEl.muted = false;
+      const p = this.bgmEl.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this.playing = true;
+          this.muted = false;
+          this.updateUI();
+        }).catch(() => {
+          // If MP3 failed to load/play due to missing file, fall back to synth
+          if (this.bgmEl.error) {
+            this.mp3Ready = false;
+            if (this.ensureContext()) {
+              this.playing = true;
+              this.scheduleNext();
+            }
+          }
+          this.updateUI();
+        });
+      } else {
+        this.playing = true;
+        this.updateUI();
+      }
+      return;
+    }
     if (this.ensureContext()) {
       this.playing = true;
       this.updateUI();
@@ -1860,16 +1889,31 @@ class CrystalAudioEngine {
     }
   }
 
+  startOnFirstInteraction() {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    if (this.muted) return;
+    this.ensureContext();
+    this.startMp3OrFallback();
+  }
+
   toggleMute() {
     if (!this.unlocked) {
       this.unlocked = true;
       this.muted = false;
-      if (this.ensureContext()) {
-        this.playing = true;
-        this.scheduleNext();
-      }
+      this.ensureContext();
+      this.startMp3OrFallback();
     } else {
       this.muted = !this.muted;
+      if (this.bgmEl && this.mp3Ready) {
+        if (this.muted) {
+          this.bgmEl.pause();
+        } else {
+          this.bgmEl.muted = false;
+          this.bgmEl.play().catch(() => {});
+          this.playing = true;
+        }
+      }
       if (this.master && this.ctx) {
         this.master.gain.setTargetAtTime(this.muted ? 0 : CONFIG.audio.masterVolume, this.ctx.currentTime, 0.05);
       }
