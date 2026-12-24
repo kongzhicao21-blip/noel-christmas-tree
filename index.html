@@ -1192,8 +1192,8 @@ body.ui-hidden #ui-layer * {
     <button id="btn-gesture" class="glass-btn" type="button" title="启用摄像头隔空手势（纯本地推理）">
       <span class="icon">✋</span><span>隔空手势</span>
     </button>
-    <button id="btn-music" class="glass-btn" type="button" title="《认真的雪》八音盒背景音乐开关">
-      <span class="icon" id="music-icon">♪</span><span class="btn-text-optional" id="music-label">认真的雪</span>
+    <button id="btn-music" class="glass-btn" type="button" title="八音盒背景音乐开关">
+      <span class="icon" id="music-icon">♪</span><span class="btn-text-optional" id="music-label">音乐</span>
     </button>
     <button id="btn-code-toggle" class="glass-btn active" type="button" title="显示或隐藏左侧 noel.js 同步代码 (C)">
       <span class="icon">&lt;/&gt;</span><span class="btn-text-optional">代码</span>
@@ -1259,7 +1259,6 @@ body.ui-hidden #ui-layer * {
 
 <!-- Hidden File Input -->
 <input id="photo-input" type="file" accept="image/*" multiple hidden />
-<audio id="bgm-audio" src="./bgm.mp3" loop preload="auto" playsinline></audio>
 
 <!-- Customize & Share Drawer -->
 <div id="drawer-backdrop"></div>
@@ -1489,10 +1488,10 @@ const CONFIG = {
     jpegQuality: 0.82,
     placeholderCount: 6
   },
-  // 音乐参数（《认真的雪》抒情慢板八音盒）
+  // 音乐参数
   audio: {
-    bpm: 78,
-    masterVolume: 0.28
+    bpm: 116,
+    masterVolume: 0.24
   },
   // 默认祝福文案
   defaults: {
@@ -1695,40 +1694,23 @@ class CrystalAudioEngine {
     this.unlocked = false;
     this.timerId = null;
     this.stepIdx = 0;
-    this.bgmEl = $('bgm-audio');
-    this.mp3Ready = !!this.bgmEl;
-    if (this.bgmEl) {
-      this.bgmEl.volume = 0.78;
-      this.bgmEl.addEventListener('error', () => { this.mp3Ready = false; });
-    }
 
-    // 《认真的雪》— 薛之谦 副歌八音盒编曲 (C大调抒情版: 雪下得那么深 下得那么认真...)
-    // Format: [melodyMidi | null, bassMidi | null, beats]
+    // Gentle music-box arrangement: Jingle Bells motif + dreamy polar arpeggios
+    // Format: [midiNote | null, bassMidi | null, beats]
     this.score = [
-      // "雪— 下得那么深，下得那么认真" (5 - 5 1 3 2 1 2 3 2 1)
-      [67, 48, 1.5], [67, null, 0.5], [72, 55, 0.5], [76, null, 0.5], [74, 52, 0.5], [72, null, 0.5],
-      [74, 55, 0.5], [76, null, 0.5], [74, 52, 0.5], [72, null, 1.5],
-      // "倒映出我躺在雪中的伤痕" (5 - 3 5 6 5 3 2 1 6₁ 1)
-      [67, 45, 1.25], [64, null, 0.5], [67, 52, 0.5], [69, null, 0.5], [67, 45, 0.5],
-      [64, null, 0.5], [62, 50, 0.5], [60, null, 0.5], [57, 45, 0.5], [60, 48, 1.75],
-      // "我并不在乎自己究竟多伤痕累累" (1 2 3 5 3 2 1 6₁ 5₁ 6₁ 2)
-      [60, 53, 0.5], [62, null, 0.5], [64, 57, 0.5], [67, null, 0.5], [64, 53, 0.5], [62, null, 0.5],
-      [60, 48, 0.5], [57, null, 0.5], [55, 52, 0.5], [57, null, 0.5], [62, 55, 2.0],
-      // "可我在乎今后你有谁陪" (1 2 3 5 3 2 3 2 1)
-      [60, 50, 0.5], [62, null, 0.5], [64, 57, 0.5], [67, null, 0.5], [64, 55, 0.5],
-      [62, null, 0.5], [64, 59, 0.5], [62, null, 0.5], [60, 48, 2.0],
-      // "爱得那么认真，爱得那么认真" (3 3 5 5 6 5 3 2 3 5)
-      [64, 48, 0.5], [64, null, 0.5], [67, 55, 0.5], [67, null, 0.5], [69, 57, 0.75], [67, null, 0.25],
-      [64, 52, 0.5], [62, null, 0.5], [64, 55, 0.5], [67, null, 1.5],
-      // "可还是听见了你说不可能" (6 6 1' 6 5 3 2 3 1)
-      [69, 53, 0.5], [69, null, 0.5], [72, 57, 0.75], [69, null, 0.25], [67, 52, 0.5],
-      [64, null, 0.5], [62, 50, 0.5], [64, 55, 0.5], [60, 48, 2.0],
-      // "已经十几年没下雪的上海突然飘雪" (5 5 1' 1' 7 6 5 6 5 3 2 3)
-      [67, 53, 0.5], [67, null, 0.5], [72, 60, 0.5], [72, null, 0.5], [71, 55, 0.5], [69, null, 0.5],
-      [67, 52, 0.5], [69, null, 0.5], [67, 45, 0.5], [64, null, 0.5], [62, 50, 0.5], [64, null, 1.0],
-      // "就在你说了分手的瞬间" (3 5 6 5 3 2 1 2 1)
-      [64, 50, 0.5], [67, null, 0.5], [69, 57, 0.5], [67, null, 0.5], [64, 55, 0.5],
-      [62, null, 0.5], [60, 48, 0.75], [62, 55, 0.75], [60, 48, 2.5]
+      [76, 60, 1], [76, null, 1], [76, 64, 2],
+      [76, 60, 1], [76, null, 1], [76, 64, 2],
+      [76, 60, 1], [79, 64, 1], [72, 60, 1.5], [74, null, 0.5],
+      [76, 60, 3], [null, 67, 1],
+      [77, 65, 1], [77, null, 1], [77, 60, 1.5], [77, null, 0.5],
+      [77, 65, 1], [76, 60, 1], [76, 64, 1], [76, null, 0.5], [76, null, 0.5],
+      [76, 62, 1], [74, 59, 1], [74, 62, 1], [76, null, 1],
+      [74, 59, 2], [79, 62, 2],
+      // Interlude crystalline arpeggio (Cmaj9 -> Fmaj7 -> G6 -> Cmaj7)
+      [72, 48, 0.5], [76, null, 0.5], [79, null, 0.5], [83, null, 0.5],
+      [84, 53, 0.5], [81, null, 0.5], [77, null, 0.5], [72, null, 0.5],
+      [74, 55, 0.5], [79, null, 0.5], [83, null, 0.5], [86, null, 0.5],
+      [84, 48, 1.5], [79, 60, 0.5], [76, 64, 2]
     ];
   }
 
@@ -1856,32 +1838,10 @@ class CrystalAudioEngine {
     this.timerId = setTimeout(() => this.scheduleNext(), beats * beatSec * 1000);
   }
 
-  startMp3OrFallback() {
-    if (this.bgmEl && this.mp3Ready) {
-      this.bgmEl.muted = false;
-      const p = this.bgmEl.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          this.playing = true;
-          this.muted = false;
-          this.updateUI();
-        }).catch(() => {
-          // If MP3 failed to load/play due to missing file, fall back to synth
-          if (this.bgmEl.error) {
-            this.mp3Ready = false;
-            if (this.ensureContext()) {
-              this.playing = true;
-              this.scheduleNext();
-            }
-          }
-          this.updateUI();
-        });
-      } else {
-        this.playing = true;
-        this.updateUI();
-      }
-      return;
-    }
+  startOnFirstInteraction() {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    if (this.muted) return;
     if (this.ensureContext()) {
       this.playing = true;
       this.updateUI();
@@ -1889,31 +1849,16 @@ class CrystalAudioEngine {
     }
   }
 
-  startOnFirstInteraction() {
-    if (this.unlocked) return;
-    this.unlocked = true;
-    if (this.muted) return;
-    this.ensureContext();
-    this.startMp3OrFallback();
-  }
-
   toggleMute() {
     if (!this.unlocked) {
       this.unlocked = true;
       this.muted = false;
-      this.ensureContext();
-      this.startMp3OrFallback();
+      if (this.ensureContext()) {
+        this.playing = true;
+        this.scheduleNext();
+      }
     } else {
       this.muted = !this.muted;
-      if (this.bgmEl && this.mp3Ready) {
-        if (this.muted) {
-          this.bgmEl.pause();
-        } else {
-          this.bgmEl.muted = false;
-          this.bgmEl.play().catch(() => {});
-          this.playing = true;
-        }
-      }
       if (this.master && this.ctx) {
         this.master.gain.setTargetAtTime(this.muted ? 0 : CONFIG.audio.masterVolume, this.ctx.currentTime, 0.05);
       }
@@ -1932,7 +1877,7 @@ class CrystalAudioEngine {
     const isOn = this.playing && !this.muted;
     btn.classList.toggle('active', isOn);
     icon.textContent = isOn ? '♫' : '♪';
-    if (label) label.textContent = isOn ? '认真的雪' : '静音';
+    if (label) label.textContent = isOn ? '音乐开' : '静音';
   }
 }
 
@@ -3202,7 +3147,7 @@ const photoMeshes = [];
 
 const PLACEHOLDER_CARDS = [
   { title: 'FOR XIAOHAN',      sub: '致 小含',   c1: '#320b24', c2: '#d4589c', glyph: '❄' },
-  { title: 'ROSE MELODY',      sub: '认真的雪', c1: '#2a0c26', c2: '#e27ab2', glyph: '✦' },
+  { title: 'ROSE MELODY',      sub: '冬日恋歌', c1: '#2a0c26', c2: '#e27ab2', glyph: '✦' },
   { title: 'WINTER STARLIGHT', sub: '冬夜星光', c1: '#3a102b', c2: '#f09ec6', glyph: '✧' },
   { title: 'SILENT SNOW',      sub: '初雪落肩', c1: '#2b0d24', c2: '#c85a98', glyph: '❅' },
   { title: 'WARM WISHES',      sub: '岁岁欢愉', c1: '#341628', c2: '#e8b68c', glyph: '✴' },
